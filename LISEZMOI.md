@@ -2,28 +2,25 @@
 
 Les repas de la semaine et leur liste de courses, partagés à deux grâce à un Google Sheet.
 
-## 1. Le Google Sheet (sur ordinateur, une seule fois)
+## Utiliser l'application
 
-1. Crée un Google Sheet vide dans ton Drive.
-2. Menu **Extensions > Apps Script**. Efface ce qui s'affiche, colle tout le contenu de `Code.gs`, enregistre.
-3. En haut, choisis la fonction **installer** et clique sur **Exécuter**. Google demande une autorisation : comme le script est le tien, il affiche « Google n'a pas validé cette application ». Clique sur **Paramètres avancés**, puis **Accéder à…**. Les onglets Repas, Catégories, Semaine, Courses et Légumes apparaissent dans le Sheet.
-4. **Déployer > Nouveau déploiement**, type **Application Web** :
-   - Exécuter en tant que : **Moi**
-   - Qui a accès : **Tout le monde**
-5. Copie l'URL qui finit par `/exec`. C'est le lien de connexion.
+Ouvre la page dans Chrome, puis menu ⋮ > **Ajouter à l'écran d'accueil** > **Installer**. Sans rien faire d'autre, les repas restent sur le téléphone.
 
-## 2. L'application (GitHub Pages)
+## Créer sa propre base partagée
 
-1. Crée un dépôt et envoie ces fichiers à la racine, sans sous-dossier :
-   `index.html`, `sw.js`, `manifest.webmanifest`, `icone-180.png`, `icone-192.png`, `icone-512.png`, `icone-masque-512.png`.
-2. **Settings > Pages > Deploy from a branch**, branche `main`, dossier `/ (root)`.
-3. Ouvre l'adresse `https://ton-compte.github.io/ton-depot/` sur ton téléphone. Dans Chrome : menu ⋮ > **Ajouter à l'écran d'accueil** > **Installer**.
+Dans l'application : **Réglages > Créer ma base**. Les étapes sont guidées et le script se copie avec un bouton. En résumé :
 
-## 3. Se connecter à deux
+1. Colle `Code.gs` dans un nouveau projet Apps Script (https://script.new) et enregistre.
+2. **Déployer > Nouveau déploiement > Application Web**, exécuter en tant que **Moi**, accès **Tout le monde**. Accepte l'autorisation : Google affiche un avertissement car c'est un script personnel, passe par **Paramètres avancés**.
+3. Colle l'URL qui finit par `/exec` dans l'application. Le Google Sheet « Poireau - Repas et courses » est créé dans ton Drive à ce moment-là.
+4. **Inviter quelqu'un** envoie un lien. La personne l'ouvre, tape son prénom, et c'est tout.
+   Sur iPhone, l'application installée ne partage pas toujours ses données avec Safari : si elle redemande une connexion, colle-y le lien d'invitation.
 
-1. Dans l'application, touche ton initiale en haut à droite, colle le lien `/exec`, puis **Connecter**. L'application propose de copier les repas du téléphone dans le Sheet.
-2. Touche **Inviter quelqu'un** et envoie le lien. La personne l'ouvre, tape son prénom, et c'est tout.
-   Sur iPhone, l'application installée ne partage pas toujours ses données avec Safari : si elle redemande une connexion, il suffit d'y coller le lien d'invitation.
+Chaque base est indépendante : le script et le Sheet appartiennent au compte Google qui les a créés.
+
+## Héberger sa propre copie de l'application (facultatif)
+
+Copie ce dépôt, puis **Settings > Pages > Deploy from a branch**, branche `main`, dossier `/ (root)`. Le dépôt doit être public avec un compte GitHub gratuit.
 
 ## À savoir
 

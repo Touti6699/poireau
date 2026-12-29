@@ -1,12 +1,12 @@
 /**
- * Poireau — la base de données des repas, dans ce Google Sheet.
+ * Poireau : ta base de données de repas, dans un Google Sheet à toi.
  *
- * Installation (une seule fois) :
- *  1. Colle tout ce fichier dans Extensions > Apps Script, puis enregistre.
- *  2. Choisis la fonction « installer » en haut, clique sur Exécuter et accepte les autorisations.
- *  3. Déployer > Nouveau déploiement > Application Web.
- *     Exécuter en tant que : Moi.  Qui a accès : Tout le monde.
- *  4. Copie l'URL qui finit par /exec et colle-la dans l'application.
+ * Installation (une seule fois, étapes guidées dans l'application : Réglages > Créer ma base) :
+ *  1. Colle tout ce fichier dans un nouveau projet Apps Script (https://script.new), puis enregistre.
+ *  2. Déployer > Nouveau déploiement > Application Web.
+ *     Exécuter en tant que : Moi.  Qui a accès : Tout le monde.  Puis autorise l'accès.
+ *  3. Copie l'URL qui finit par /exec et colle-la dans l'application.
+ *  Le Google Sheet est créé dans ton Drive à la première connexion.
  *
  * Si tu modifies ce code : Déployer > Gérer les déploiements > crayon > Nouvelle version.
  * (Un « Nouveau déploiement » changerait l'URL.)
@@ -263,9 +263,10 @@ const Logique = (function () {
   return { COULEURS, txt, cle, majuscule, lireIngredient, lireIngredients, ecrireIngredient, lireListe, additionner, vide, rangerCats, legumeDe, recalculer, appliquer };
 })();
 
-/* Laisse vide si ce script est collé dans le Sheet (Extensions > Apps Script).
-   Si le script est un fichier séparé, mets ici l'identifiant du Sheet : la partie de son lien entre /d/ et /edit. */
+/* Laisse vide : le script crée son propre Google Sheet et s'en souvient.
+   Pour utiliser un Sheet qui existe déjà, mets ici son identifiant : la partie de son lien entre /d/ et /edit. */
 const ID_SHEET = '';
+const NOM_SHEET = 'Poireau - Repas et courses';
 
 const ONGLETS = {
   repas: { nom: 'Repas', colonnes: ['Repas', 'Catégories', 'Ingrédients', 'Ajouté par', 'Ajouté le', 'id'] },
@@ -275,10 +276,29 @@ const ONGLETS = {
   legumes: { nom: 'Légumes', colonnes: ['Ingrédient', 'Légume'] }
 };
 
-/** À lancer une fois depuis l'éditeur : demande l'autorisation, crée les onglets et mémorise le Sheet. */
+let nouveau_ = false;   // vrai si le Sheet vient d'être créé pendant cet appel
+
+/** Facultatif : à exécuter depuis l'éditeur si Google n'a pas demandé l'autorisation au déploiement. */
 function installer() {
-  const classeur = ID_SHEET ? SpreadsheetApp.openById(ID_SHEET) : SpreadsheetApp.getActiveSpreadsheet();
+  const classeur = classeur_();
   PropertiesService.getScriptProperties().setProperty('ID_SHEET', classeur.getId());
+  preparer_(classeur);
+  SpreadsheetApp.flush();
+  console.log('Ta base : ' + classeur.getUrl());
+}
+
+/** Crée le Google Sheet dans le Drive de la personne qui a déployé ce script. */
+function creer_() {
+  const reglages = PropertiesService.getScriptProperties(), deja = reglages.getProperty('ID_SHEET');
+  if (deja) return SpreadsheetApp.openById(deja);   // un autre appel vient de le créer
+  const classeur = SpreadsheetApp.create(NOM_SHEET);
+  reglages.setProperty('ID_SHEET', classeur.getId());
+  preparer_(classeur);
+  nouveau_ = true;
+  return classeur;
+}
+
+function preparer_(classeur) {
   const feuilles = classeur.getSheets();
   if (!classeur.getSheetByName(ONGLETS.repas.nom) && feuilles.length === 1 && feuilles[0].getLastRow() === 0) {
     feuilles[0].setName(ONGLETS.repas.nom);
@@ -287,7 +307,6 @@ function installer() {
     const f = feuille_(classeur, k);
     f.getRange(1, 1, f.getMaxRows(), ONGLETS[k].colonnes.length).setNumberFormat('@');
   });
-  SpreadsheetApp.flush();
 }
 
 /** Lecture. Avec ?v=… identique à la version actuelle, la réponse est minuscule. */
@@ -333,15 +352,15 @@ function classeur_() {
   try { c = SpreadsheetApp.getActiveSpreadsheet(); } catch (err) { c = null; }
   if (c) return c;
   const id = PropertiesService.getScriptProperties().getProperty('ID_SHEET');
-  if (!id) throw new Error('Lance une fois la fonction « installer » dans Apps Script.');
-  return SpreadsheetApp.openById(id);
+  if (!id) return avecVerrou_(creer_);
+  try { return SpreadsheetApp.openById(id); } catch (err) { throw new Error('Le Google Sheet de cette base est introuvable. A-t-il été supprimé de Drive ?'); }
 }
 
 function paquet_(classeur, etat, v) {
   const empreinte = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(etat), Utilities.Charset.UTF_8)
     .map(function (o) { return ('0' + (o & 255).toString(16)).slice(-2); }).join('');
   if (v && v === empreinte) return { ok: true, v: empreinte };
-  return { ok: true, v: empreinte, etat: etat, sheet: classeur.getUrl() };
+  return { ok: true, v: empreinte, etat: etat, sheet: classeur.getUrl(), cree: nouveau_ };
 }
 
 function feuille_(classeur, k) {
